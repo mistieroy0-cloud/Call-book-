@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Friend - Ola & InDrive Clone</title>
+    <link rel="manifest" href="data:application/json;base64,ewogICJuYW1lIjogIkZyaWVuZCIsCiAgInNob3J0X25hbWUiOiAiRnJpZW5kIiwKICAic3RhcnRfdXJsIjogIi4iLAogICJkaXNwbGF5IjogInN0YW5kYWxvbmUiLAogICJiYWNrZ3JvdW5kX2NvbG9yIjogIiNmZmZmZmYiLAogICJ0aGVtZV9jb2xvciI6ICIjMjU2M2ViIgp9">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-database-compat.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica; overflow: hidden; touch-action: manipulation; }
+        .ola-card { box-shadow: 0 -10px 30px rgba(0,0,0,0.1); border-radius: 28px 28px 0 0; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        input { font-size: 16px !important; } /* Prevents auto-zoom on iOS */
+    </style>
+</head>
+<body class="bg-gray-50 h-screen flex flex-col">
+
+    <div id="pwa-install" class="hidden bg-blue-600 p-3 flex justify-between items-center z-[100] text-white">
+        <div class="flex items-center gap-2">
+            <i class="fas fa-mobile-alt"></i>
+            <span class="text-xs font-bold uppercase">Install Friend App</span>
+        </div>
+        <button id="install-btn" class="bg-white text-blue-600 px-4 py-1 rounded-full text-[10px] font-black">DOWNLOAD</button>
+    </div>
+
+    <header class="bg-white px-4 py-3 flex justify-between items-center shadow-sm z-50">
+        <div class="flex items-center gap-2">
+            <div class="bg-black text-white w-7 h-7 rounded flex items-center justify-center font-black text-sm">F</div>
+            <span class="font-black text-lg italic tracking-tighter">FRIEND</span>
+        </div>
+        <div class="flex gap-1">
+            <button onclick="switchMode('customer')" class="text-[9px] font-bold bg-blue-50 text-blue-600 p-2 rounded-lg">CUST</button>
+            <button onclick="switchMode('driver')" class="text-[9px] font-bold bg-green-50 text-green-600 p-2 rounded-lg">DRIV</button>
+            <button onclick="switchMode('admin')" class="text-[9px] font-bold bg-red-50 text-red-600 p-2 rounded-lg">ADMIN</button>
+        </div>
+    </header>
+
+    <main id="view-container" class="flex-1 relative overflow-hidden">
+        
+        <section id="customer-view" class="h-full relative bg-slate-100">
+            <div class="h-full w-full">
+                <img src="https://user-images.githubusercontent.com/17013220/123136283-7c593680-d446-11eb-81f1-34440a23223f.png" class="w-full h-full object-cover opacity-60">
+            </div>
+
+            <div id="cust-booking" class="absolute bottom-0 inset-x-0 bg-white ola-card p-5 pb-8">
+                <div class="w-10 h-1 bg-gray-200 rounded-full mx-auto mb-4"></div>
+                <div class="space-y-2 mb-4">
+                    <div class="flex items-center gap-3 bg-gray-50 p-3 rounded-xl border border-gray-100">
+                        <i class="fas fa-circle text-green-500 text-[8px]"></i>
+                        <input type="text" id="c-pickup" placeholder="Pickup location" class="bg-transparent w-full outline-none text-sm">
+                    </div>
+                    <div class="flex items-center gap-3 bg-gray-50 p-3 rounded-xl border border-gray-100">
+                        <i class="fas fa-square text-red-500 text-[8px]"></i>
+                        <input type="text" id="c-drop" placeholder="Drop location" class="bg-transparent w-full outline-none text-sm">
+                    </div>
+                </div>
+                <div class="flex gap-3 overflow-x-auto no-scrollbar mb-5">
+                    <button onclick="setV('Bike', 7)" class="v-sel min-w-[85px] p-3 rounded-2xl border-2 flex flex-col items-center bg-white">
+                        <i class="fas fa-motorcycle text-xl mb-1"></i><span class="text-[10px] font-black">BIKE</span>
+                    </button>
+                    <button onclick="setV('Toto', 8)" class="v-sel min-w-[85px] p-3 rounded-2xl border-2 flex flex-col items-center bg-white">
+                        <i class="fas fa-shuttle-van text-xl mb-1 text-green-600"></i><span class="text-[10px] font-black">TOTO</span>
+                    </button>
+                    <button onclick="setV('Auto', 10)" class="v-sel min-w-[85px] p-3 rounded-2xl border-2 flex flex-col items-center bg-white">
+                        <i class="fas fa-truck-pickup text-xl mb-1 text-blue-600"></i><span class="text-[10px] font-black">AUTO</span>
+                    </button>
+                </div>
+                <button onclick="bookRide()" class="w-full bg-black text-white p-4 rounded-2xl font-black text-md shadow-lg active:scale-95 transition">CONFIRM BOOKING</button>
+            </div>
+
+            <div id="cust-tracking" class="hidden absolute bottom-0 inset-x-0 bg-white ola-card p-10 text-center">
+                <div class="animate-pulse w-16 h-16 bg-blue-600 rounded-full mx-auto flex items-center justify-center text-white text-2xl mb-4"><i class="fas fa-taxi"></i></div>
+                <p class="font-bold text-gray-400">Searching for drivers...</p>
+                <div id="driver-found-info" class="hidden mt-4 border-t pt-4 text-left">
+                    <div class="flex justify-between items-center mb-6">
+                        <div><h5 id="d-name-info" class="font-black text-xl italic">---</h5><p id="d-plate-info" class="text-xs bg-yellow-400 px-2 font-bold rounded inline-block">WB-XX</p></div>
+                        <i class="fas fa-user-circle text-4xl text-gray-300"></i>
+                    </div>
+                    <a id="d-call-link" href="#" class="w-full bg-green-500 text-white p-4 rounded-2xl font-bold flex justify-center items-center gap-2"><i class="fas fa-phone"></i> CALL DRIVER</a>
+                </div>
+            </div>
+        </section>
+
+        <section id="driver-view" class="hidden h-full bg-white overflow-y-auto">
+            <div id="dr-dash" class="p-4 space-y-4">
+                <div class="flex justify-between items-end mb-4">
+                    <h2 class="text-2xl font-black italic">ACTIVE JOBS</h2>
+                    <span class="text-[10px] bg-green-100 text-green-600 px-2 py-1 rounded font-bold uppercase tracking-widest">Online</span>
+                </div>
+                <div id="job-list" class="space-y-3 pb-20"></div>
+                
+                <div id="dr-active-job" class="hidden fixed inset-0 bg-white z-[60] p-5 flex flex-col">
+                    <h2 class="text-xl font-black border-b pb-3 mb-6">ONGOING RIDE</h2>
+                    <div class="flex-1 space-y-8">
+                        <div>
+                            <p class="text-[10px] font-bold text-gray-400 uppercase">Pickup Location</p>
+                            <div class="flex justify-between items-center mt-1">
+                                <p id="act-p" class="font-bold text-sm">---</p>
+                                <a id="act-p-map" target="_blank" class="bg-blue-50 text-blue-600 px-3 py-1 rounded-lg text-xs font-bold"><i class="fas fa-map-marker-alt"></i> MAP</a>
+                            </div>
+                        </div>
+                        <div>
+                            <p class="text-[10px] font-bold text-gray-400 uppercase">Drop Location</p>
+                            <div class="flex justify-between items-center mt-1">
+                                <p id="act-d" class="font-bold text-sm text-red-600">---</p>
+                                <a id="act-d-map" target="_blank" class="bg-red-50 text-red-600 px-3 py-1 rounded-lg text-xs font-bold"><i class="fas fa-location-arrow"></i> MAP</a>
+                            </div>
+                        </div>
+                        <div class="pt-6"><a id="act-call-link" class="w-full bg-black text-white p-4 rounded-2xl text-center font-bold flex justify-center items-center gap-2"><i class="fas fa-phone"></i> CALL CUSTOMER</a></div>
+                    </div>
+                    <div class="p-4 bg-gray-50 rounded-3xl">
+                        <input type="number" id="final-km" placeholder="Enter Total KM" class="w-full p-4 rounded-xl mb-4 text-center text-3xl font-black border-2 border-green-500 bg-white outline-none">
+                        <button onclick="finishRide()" class="w-full bg-green-500 text-white p-4 rounded-2xl font-black">FINISH RIDE</button>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="dr-login-box" class="p-6 hidden">
+                <h2 class="text-2xl font-black mb-6">DRIVER SETUP</h2>
+                <div class="space-y-4">
+                    <input type="text" id="dr-name" placeholder="Name" class="w-full p-4 bg-gray-50 rounded-xl border">
+                    <input type="tel" id="dr-phone" placeholder="Phone" class="w-full p-4 bg-gray-50 rounded-xl border">
+                    <input type="text" id="dr-plate" placeholder="Vehicle No." class="w-full p-4 bg-gray-50 rounded-xl border">
+                    <button onclick="drRegister()" class="w-full bg-blue-600 text-white p-4 rounded-xl font-bold">START EARNING</button>
+                </div>
+            </div>
+        </section>
+
+        <section id="admin-view" class="hidden h-full bg-slate-50 p-5 overflow-y-auto">
+            <h2 class="text-xl font-black mb-6">ADMIN PANEL</h2>
+            <div id="admin-auth" class="space-y-4">
+                <input type="password" id="ad-pass" placeholder="Admin PIN" class="w-full p-4 border rounded-xl">
+                <button onclick="adLogin()" class="w-full bg-black text-white p-4 rounded-xl font-bold text-xs uppercase">LOGIN</button>
+            </div>
+            <div id="admin-dash" class="hidden space-y-2" id="ad-dr-list"></div>
+        </section>
+
+    </main>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyATxne5IejhbvXQ4nRAI_ggfR1LzSrx1Fo",
+            authDomain: "sasta-bazaar-5a1f6.firebaseapp.com",
+            databaseURL: "https://sasta-bazaar-5a1f6-default-rtdb.firebaseio.com",
+            projectId: "sasta-bazaar-5a1f6",
+            storageBucket: "sasta-bazaar-5a1f6.firebasestorage.app",
+            messagingSenderId: "109171472455",
+            appId: "1:109171472455:web:e1a20952f4bcb56e0a5962"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        let s_v = "Bike", s_r = 7, currentRideId = null;
+
+        // PWA Install Script
+        let deferredPrompt;
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            document.getElementById('pwa-install').classList.remove('hidden');
+        });
+        document.getElementById('install-btn').addEventListener('click', () => {
+            deferredPrompt.prompt();
+            document.getElementById('pwa-install').classList.add('hidden');
+        });
+
+        function switchMode(mode) {
+            ['customer','driver','admin'].forEach(v => document.getElementById(v+'-view').classList.add('hidden'));
+            document.getElementById(mode+'-view').classList.remove('hidden');
+            if(mode === 'driver') checkDrProfile();
+        }
+
+        // --- CUSTOMER LOGIC ---
+        function setV(v, r) {
+            s_v = v; s_r = r;
+            document.querySelectorAll('.v-sel').forEach(el => el.classList.remove('border-black','bg-gray-100'));
+            event.currentTarget.classList.add('border-black','bg-gray-100');
+        }
+
+        function bookRide() {
+            const p = document.getElementById('c-pickup').value;
+            const d = document.getElementById('c-drop').value;
+            if(!p || !d) return alert("Fill locations");
+            const ref = db.ref('bookings').push({ pickup: p, drop: d, vehicle: s_v, rate: s_r, status: 'pending', time: Date.now() });
+            currentRideId = ref.key;
+            document.getElementById('cust-booking').classList.add('hidden');
+            document.getElementById('cust-tracking').classList.remove('hidden');
+            db.ref('bookings/'+currentRideId).on('value', snap => {
+                const data = snap.val();
+                if(data.status === 'accepted') {
+                    document.getElementById('driver-found-info').classList.remove('hidden');
+                    document.getElementById('d-name-info').innerText = data.d_name;
+                    document.getElementById('d-plate-info').innerText = data.d_plate;
+                    document.getElementById('d-call-link').href = "tel:"+data.d_phone;
+                }
+                if(data.status === 'finished') location.reload();
+            });
+        }
+
+        // --- DRIVER LOGIC (UPDATED WITH MAPS) ---
+        function drRegister() {
+            const n = document.getElementById('dr-name').value;
+            const p = document.getElementById('dr-phone').value;
+            const l = document.getElementById('dr-plate').value;
+            db.ref('drivers/'+p).set({ name: n, phone: p, plate: l, active: true, regDate: Date.now() });
+            localStorage.setItem('dr_id', p);
+            checkDrProfile();
+        }
+
+        function checkDrProfile() {
+            const pid = localStorage.getItem('dr_id');
+            if(!pid) { document.getElementById('dr-login-box').classList.remove('hidden'); return; }
+            db.ref('drivers/'+pid).on('value', snap => {
+                if(snap.val().active) listenJobs();
+            });
+        }
+
+        function listenJobs() {
+            db.ref('bookings').on('value', snap => {
+                const list = document.getElementById('job-list');
+                list.innerHTML = "";
+                snap.forEach(c => {
+                    const r = c.val();
+                    if(r.status === 'pending') {
+                        list.innerHTML += `
+                            <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100">
+                                <div class="flex justify-between items-center mb-3">
+                                    <span class="bg-blue-600 text-white text-[10px] px-2 py-1 rounded-full font-bold">${r.vehicle}</span>
+                                    <span class="font-black">৳${r.rate}/km</span>
+                                </div>
+                                <div class="flex items-center gap-2 text-sm mb-1"><i class="fas fa-circle text-green-500 text-[6px]"></i> ${r.pickup}</div>
+                                <div class="flex items-center gap-2 text-sm mb-4"><i class="fas fa-square text-red-500 text-[6px]"></i> ${r.drop}</div>
+                                <button onclick="acceptJob('${c.key}')" class="w-full bg-gray-900 text-white p-3 rounded-xl font-bold text-sm">ACCEPT RIDE</button>
+                            </div>`;
+                    }
+                });
+            });
+        }
+
+        function acceptJob(id) {
+            currentRideId = id;
+            const pid = localStorage.getItem('dr_id');
+            db.ref('drivers/'+pid).once('value', s => {
+                const d = s.val();
+                db.ref('bookings/'+id).update({ status: 'accepted', d_name: d.name, d_phone: d.phone, d_plate: d.plate });
+                document.getElementById('dr-active-job').classList.remove('hidden');
+                db.ref('bookings/'+id).once('value', rs => {
+                    const r = rs.val();
+                    document.getElementById('act-p').innerText = r.pickup;
+                    document.getElementById('act-d').innerText = r.drop;
+                    document.getElementById('act-p-map').href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r.pickup)}`;
+                    document.getElementById('act-d-map').href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r.drop)}`;
+                    document.getElementById('act-call-link').href = "tel:"+r.phone;
+                });
+            });
+        }
+
+        function finishRide() {
+            const km = document.getElementById('final-km').value;
+            db.ref('bookings/'+currentRideId).once('value', s => {
+                const total = km * s.val().rate;
+                db.ref('bookings/'+currentRideId).update({ status: 'finished', finalFare: total, km: km });
+                alert("Ride Finished. Collect: ৳" + total);
+                location.reload();
+            });
+        }
+
+        // --- ADMIN ---
+        function adLogin() {
+            if(document.getElementById('ad-pass').value === '787648255') {
+                document.getElementById('admin-auth').classList.add('hidden');
+                document.getElementById('admin-dash').classList.remove('hidden');
+                db.ref('drivers').on('value', snap => {
+                    document.getElementById('admin-dash').innerHTML = "";
+                    snap.forEach(d => {
+                        const data = d.val();
+                        document.getElementById('admin-dash').innerHTML += `<div class="bg-white p-4 rounded-xl flex justify-between items-center shadow-sm">
+                            <span class="font-bold text-sm">${data.name}</span>
+                            <button onclick="toggleD('${data.phone}', ${!data.active})" class="${data.active?'bg-red-500':'bg-green-500'} text-white px-4 py-1 rounded-lg text-[10px] font-bold uppercase">${data.active?'Lock':'Unlock'}</button>
+                        </div>`;
+                    });
+                });
+            }
+        }
+        function toggleD(p, s) { db.ref('drivers/'+p).update({ active: s, regDate: Date.now() }); }
+    </script>
+</body>
+</html>
